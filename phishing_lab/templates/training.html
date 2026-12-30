@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import percent, status %}
+{% set page_title = "Instruire" %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Instruire</h1><p>Parcurge cardurile și aplică ce ai învățat la finalul fiecărui capitol.</p></div>
+</header>
+<section class="panel course-summary" aria-labelledby="course-progress-title">
+  <div class="course-progress-copy">
+    <h2 id="course-progress-title">Parcursul tău</h2>
+    <p>{{ scores | length }} din {{ modules | length }} capitole finalizate</p>
+  </div>
+  {% if modules %}<progress class="course-progress" max="{{ modules | length }}" value="{{ scores | length }}" aria-label="Capitole finalizate"></progress>{% endif %}
+</section>
+<ol class="module-path" aria-label="Capitole de instruire">
+  {% for module in modules %}
+    {% set completed = module.id in scores %}
+    {% set upcoming = next_module and module.id == next_module.id %}
+    <li class="path-step{% if completed %} completed{% elif upcoming %} upcoming{% endif %}">
+      <span class="step-marker" aria-hidden="true">{{ loop.index }}</span>
+      <article class="panel module-entry" aria-labelledby="module-{{ module.id }}">
+        <div class="module-intro">
+          <div class="module-heading"><h2 id="module-{{ module.id }}">{{ module.title }}</h2>
+            {% if upcoming %}{{ status('Următorul capitol', 'info') }}{% endif %}
+            {% if completed %}{{ status('Punctaj ' ~ percent(scores[module.id]), 'positive') }}{% endif %}
+          </div>
+          <p>{{ module.summary }}</p>
+          {% if upcoming %}
+          <ul class="module-chapters" aria-label="Subiecte">
+            {% for chapter in module.content %}<li>{{ chapter.title }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+          <p class="lesson-meta">{{ module.content | length }} carduri · {{ module.questions | length }} întrebări</p>
+        </div>
+        <a class="btn {{ 'btn-primary' if upcoming else 'btn-outline-secondary' }}"
+           href="{{ url_for('employee.lesson', module_id=module.id) }}">{% if completed %}Reia capitolul{% elif upcoming %}{{ 'Continuă instruirea' if scores else 'Începe instruirea' }}{% else %}Deschide capitolul{% endif %}
+        </a>
+      </article>
+    </li>
+  {% endfor %}
+</ol>
+{% endblock %}

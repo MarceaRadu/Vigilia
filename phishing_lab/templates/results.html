@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import metric, percent, risk_badge %}
+{% set page_title = "Rezultatele mele" %}
+{% block content %}
+<div class="page-head"><div><h1>Rezultatele mele</h1><p>Activitatea ta în simulări și la instruire.</p></div></div>
+<div class="metric-grid" aria-label="Indicatori proprii">
+  {{ metric('Simulări primite', count, 'În inboxul intern') }}
+  {{ metric('Linkuri deschise', accessed, 'În simulări distincte') }}
+  {{ metric('Mesaje raportate', reported, 'În simulări distincte') }}
+  <article class="metric">
+    <span class="metric-head">Scor de risc</span>
+    <div>{{ risk_badge(risk) }}</div>
+    <small>Estimare pentru următoarea simulare</small>
+  </article>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>Rezultate la instruire</h2></div>
+  {% if lessons %}
+  <div class="table-responsive" role="region" aria-label="Punctaje la instruire" tabindex="0"><table class="table mb-0">
+    <thead><tr><th scope="col">Modul</th><th scope="col">Ultimul punctaj</th><th scope="col">Data finalizării</th></tr></thead>
+    <tbody>{% for result, title in lessons %}<tr><th scope="row">{{ title }}</th><td>{{ percent(result.score) }}</td><td>{{ result.completed_at | local_date }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Punctajele vor apărea după primul chestionar. <a href="{{ url_for('employee.training') }}">Vezi modulele</a></p>{% endif %}
+</section>
+{% endblock %}

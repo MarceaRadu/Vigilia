@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set page_title = module.title %}
+{% block content %}
+<a class="back-link" href="{{ url_for('employee.training') }}">Înapoi la instruire</a>
+<div class="story-lesson" data-lesson-story data-story-label="Cardul">
+  <div class="page-head"><div><h1>{{ module.title }}</h1><p>{{ module.summary }}</p></div></div>
+  <div class="story-progress" data-story-progress hidden>
+    <div class="story-track" aria-hidden="true">
+      {% for chapter in module.content %}<span></span>{% endfor %}
+    </div>
+    <p data-story-count></p>
+  </div>
+  {% for chapter in module.content %}
+    <section class="panel story-card" id="capitol-{{ loop.index }}" data-story-step>
+      {% if chapter.image %}
+        <img class="story-image" src="{{ url_for('static', filename=chapter.image) }}" alt="{{ chapter.image_alt }}"
+             width="1000" height="550">
+      {% endif %}
+      <h2 tabindex="-1">{{ chapter.title }}</h2>
+      {% for paragraph in chapter.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+      {% if chapter.mail_preview %}
+        {% set mail = chapter.mail_preview %}
+        <figure class="story-mail">
+          <figcaption>{{ mail.subject }}</figcaption>
+          <p>{{ mail.sender }} · {{ mail.body }}</p>
+          <details>
+            <summary>Vezi adresa completă</summary>
+            <dl>
+              <dt>De la</dt><dd><code>{{ mail.address }}</code></dd>
+              <dt>Domeniu cunoscut</dt><dd><code>{{ mail.known_domain }}</code></dd>
+            </dl>
+          </details>
+        </figure>
+      {% endif %}
+      {% if chapter.matrix %}
+        <dl class="story-matrix">
+          {% for label, detail in chapter.matrix %}
+            <div><dt>{{ label }}</dt><dd>{{ detail }}</dd></div>
+          {% endfor %}
+        </dl>
+      {% endif %}
+      {% if chapter.action %}
+        <div class="lesson-example">
+          <strong>Ce faci</strong>
+          <p class="mb-0">{{ chapter.action }}</p>
+        </div>
+      {% endif %}
+    </section>
+  {% endfor %}
+  <footer class="story-controls">
+    <button class="btn btn-outline-secondary" type="button" data-story-back hidden>Înapoi</button>
+    <button class="btn btn-primary" type="button" data-story-next hidden>Continuă</button>
+    <a class="btn btn-primary" href="{{ url_for('employee.lesson_quiz', module_id=module.id) }}" data-story-finish>Începe quiz-ul</a>
+  </footer>
+</div>
+{% endblock %}

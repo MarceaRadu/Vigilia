@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% set page_title = "Autentificare" %}
+{% block content %}
+<section class="panel form-panel account-card login-panel">
+  <span class="section-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+  <h1>Autentificare</h1>
+  <p class="muted">Intră cu contul demonstrativ al companiei tale.</p>
+  <form method="post" class="login-form">
+    {{ token() }}
+    <label class="form-label" for="email">E-mail</label>
+    <input class="form-control mb-3" id="email" name="email" type="email" maxlength="150"
+           autocomplete="username" value="{{ email | default('') }}" required>
+    <label class="form-label" for="password">Parolă</label>
+    <input class="form-control mb-4" id="password" name="password" type="password" maxlength="128"
+           autocomplete="current-password" required>
+    <button class="btn btn-primary w-100" type="submit">Intră în cont</button>
+  </form>
+  <div class="login-links">
+    <a href="{{ url_for('auth.register') }}">Creează cont de angajat</a>
+    <a href="{{ url_for('auth.recover') }}">Ai uitat parola?</a>
+  </div>
+</section>
+{% endblock %}

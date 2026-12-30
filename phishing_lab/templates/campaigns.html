@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, token %}
+{% set page_title = "Campanii" %}
+{% block content %}
+<div class="page-head">
+  <h1>Campanii</h1>
+  <div class="row-actions">
+    <a class="btn btn-primary" href="#campanie-noua">Campanie nouă</a>
+    <a class="btn btn-outline-secondary" href="#scenariu-ai">Generează cu AI</a>
+  </div>
+</div>
+<div class="split-grid campaign-forms" role="group" aria-label="Instrumente de campanie">
+  <section class="panel form-panel" id="campanie-noua">
+    <h2>Campanie nouă</h2>
+    <p class="muted">Alege un scenariu și salvează campania ca schiță.</p>
+    <form method="post" action="{{ url_for('admin.create_campaign') }}">
+      {{ token() }}
+      <label class="form-label" for="title">Numele campaniei</label>
+      <input class="form-control mb-3" id="title" name="title" minlength="3" maxlength="100" required>
+      <label class="form-label" for="scenario">Scenariu</label>
+      <select class="form-select mb-3" id="scenario" name="scenario_id" required>
+        <option value="">Alege un scenariu</option>
+        {% for scenario in scenarios %}<option value="{{ scenario.id }}">{{ scenario.title }}{% if scenario.status == 'pending' %} (în așteptare){% endif %}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">Creează campania</button>
+    </form>
+  </section>
+  <section class="panel form-panel generated-panel" id="scenariu-ai">
+    <h2>Generează un scenariu cu AI</h2>
+    <p class="muted">Verifică și aprobă propunerea înainte de lansare.</p>
+    <form method="post" action="{{ url_for('admin.generate') }}" data-ai>
+      {{ token() }}
+      <label class="form-label" for="theme">Temă predefinită</label>
+      <select class="form-select mb-3" id="theme" name="theme" required>
+        <option value="">Alege o temă</option>
+        {% for key, theme in preset_themes.items() %}<option value="{{ key }}">{{ theme[0] }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">Generează scenariul</button>
+      <span class="ai-progress" role="status"></span>
+    </form>
+    <details class="custom-scenario"{% if generation_error %} open{% endif %}>
+      <summary>Descrie propriul scenariu</summary>
+      <form class="mt-3" method="post" action="{{ url_for('admin.generate') }}" data-ai>
+        {{ token() }}
+        <input type="hidden" name="theme" value="{{ custom_theme }}">
+        {% if generation_error %}<p class="alert alert-danger" id="description-error" role="alert">{{ generation_error }}</p>{% endif %}
+        <label class="form-label" for="description">Descrierea scenariului</label>
+        <textarea class="form-control mb-2" id="description" name="description" rows="4"
+                  minlength="{{ min_description_length }}" maxlength="{{ max_description_length }}" required
+                  aria-describedby="description-help{% if generation_error %} description-error{% endif %}"
+                  {% if generation_error %}autofocus{% endif %}>{{ description }}</textarea>
+        <p class="form-text mb-3" id="description-help">De exemplu, un anunț despre mutarea unei ședințe, scris pe un ton formal, cu un motiv vag.</p>
+        <button class="btn btn-primary" type="submit">Generează din descriere</button>
+        <span class="ai-progress" role="status"></span>
+      </form>
+    </details>
+  </section>
+</div>
+<div class="records">
+<section class="panel" id="lista-campaniilor">
+  <div class="panel-head"><div><h2>Campanii de test</h2><p>Lansarea livrează exercițiul tuturor angajaților activi ai companiei.</p></div></div>
+  <nav class="filter-tabs" aria-label="Filtrează campaniile după stare">
+    {% for state, label in campaign_filters.items() %}
+      <a href="{{ url_for('admin.campaigns', stare=state) }}#lista-campaniilor"
+         {% if state == active_filter %}aria-current="page"{% endif %}>{{ label }} <span class="count">{{ counts[state] }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if campaigns %}
+  <div class="table-responsive" role="region" aria-label="Campanii de test" tabindex="0"><table class="table mb-0">
+    <thead><tr><th scope="col">Campanie</th><th scope="col">Scenariu</th><th scope="col">Stare</th><th scope="col">Acțiune</th></tr></thead>
+    <tbody>{% for campaign in campaigns %}
+      <tr><th scope="row">{{ campaign.title }}</th>
+        <td><a href="{{ url_for('admin.preview', scenario_id=campaign.scenario_id) }}">{{ campaign.scenario.title }}</a></td>
+        <td>{% if campaign.status == 'launched' %}{{ status('Lansată', 'positive') }} <small>{{ campaign.launched_at | local_date }}</small>
+          {% else %}{{ status('Schiță') }}{% endif %}</td>
+        <td>{% if campaign.status == 'launched' %}—
+          {% elif campaign.scenario.status == 'approved' %}
+            <form method="post" action="{{ url_for('admin.launch', campaign_id=campaign.id) }}">
+              {{ token() }}<button class="btn btn-sm btn-primary" type="submit">Pornește</button>
+            </form>
+          {% else %}<a href="{{ url_for('admin.preview', scenario_id=campaign.scenario_id) }}">Verifică scenariul</a>{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">{{ 'Nu ai creat nicio campanie.' if active_filter == 'all' else 'Nu există campanii în această stare.' }}</p>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Bibliotecă de scenarii</h2></div>
+  {% if scenarios %}
+  <div class="table-responsive" role="region" aria-label="Bibliotecă de scenarii" tabindex="0"><table class="table mb-0">
+    <thead><tr><th scope="col">Titlu</th><th scope="col">Temă</th><th scope="col">Sursă</th><th scope="col">Aprobare</th></tr></thead>
+    <tbody>{% for scenario in scenarios %}
+      <tr><th scope="row"><a href="{{ url_for('admin.preview', scenario_id=scenario.id) }}">{{ scenario.title }}</a></th>
+        <td>{{ themes[scenario.theme][0] }}</td><td>{{ 'AI local' if scenario.source == 'ai' else 'Demonstrativ' }}</td>
+        <td>{{ status('Aprobat', 'positive') if scenario.status == 'approved' else status('De verificat', 'warning') }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Biblioteca este goală.</p>{% endif %}
+</section>
+</div>
+
+{% endblock %}

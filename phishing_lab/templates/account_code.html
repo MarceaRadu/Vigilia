@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel narrow form-panel account-card">
+  <h1 class="h2">{{ page_title }}</h1>
+  <p class="muted">{{ instructions }}</p>
+  <div class="mb-4">
+    <label class="form-label" for="issued-code">Codul tău</label>
+    <input class="form-control issued-code" id="issued-code" value="{{ code }}" readonly
+           autocomplete="off" spellcheck="false" aria-describedby="code-hint">
+    {% if expires_at %}
+      <div class="form-text" id="code-hint">Valabil până la {{ expires_at | local_date }}.</div>
+    {% else %}
+      <div class="form-text" id="code-hint">Copiază codul înainte de a continua. Îl vezi aici o singură dată.</div>
+    {% endif %}
+  </div>
+  <a class="btn btn-primary" href="{{ continue_url }}">{{ continue_label }}</a>
+</section>
+{% endblock %}

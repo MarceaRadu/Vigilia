@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title | default('Vigilia') }}{% endblock %} · Vigilia</title>
+  <link rel="preload" href="{{ url_for('static', filename='vendor/fonts/instrument-sans-latin-wght-normal.woff2') }}"
+        as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='vendor/fonts/instrument-sans-latin-ext-wght-normal.woff2') }}"
+        as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% macro brand() %}
+  <a class="brand" href="{{ url_for('auth.home') }}">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Vigilia</span>
+  </a>
+{% endmacro %}
+<a class="visually-hidden-focusable skip-link" href="#main">Mergi la conținut</a>
+{% set show_workspace = current_user.is_authenticated and not standalone_page %}
+{% if show_workspace %}
+<div class="workspace-shell">
+  <aside class="sidebar">
+    {{ brand() }}
+    {% if current_user.role == 'admin' %}
+      {% set navigation = [
+        ('admin.dashboard', 'Panou de control', ['admin.dashboard', 'admin.audit_report']),
+        ('admin.campaigns', 'Campanii', ['admin.campaigns', 'admin.preview', 'admin.generate']),
+        ('admin.users', 'Utilizatori', ['admin.users', 'admin.enrollment_code', 'admin.user_history'])
+      ] %}
+    {% else %}
+      {% set navigation = [
+        ('employee.inbox', 'Inbox', ['employee.inbox', 'employee.message']),
+        ('employee.training', 'Instruire', ['employee.training', 'employee.lesson', 'employee.lesson_quiz', 'employee.lesson_feedback']),
+        ('employee.results', 'Rezultatele mele', ['employee.results']),
+        ('auth.account', 'Contul meu', ['auth.account'])
+      ] %}
+    {% endif %}
+    <nav class="work-nav" aria-label="Navigare principală">
+      {% for endpoint, label, active_routes in navigation %}
+        <a href="{{ url_for(endpoint) }}"
+           {% if request.endpoint in active_routes %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-account">
+      <div class="account-name">
+        <strong title="{{ current_user.name }}">{{ current_user.name }}</strong>
+        <small>{{ 'Administrator' if current_user.role == 'admin' else 'Angajat' }}</small>
+      </div>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="logout" type="submit">Deconectare</button>
+      </form>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="workspace-bar wrap">
+      <span class="company-label">{{ current_user.company.name }}</span>
+      {% if current_user.role == 'admin' %}
+        <span class="lab-label">Mediu de test</span>
+      {% endif %}
+    </header>
+{% elif not current_user.is_authenticated %}
+<header class="guest-header wrap">
+  {{ brand() }}
+  <span class="lab-label">Mediu de test</span>
+</header>
+{% endif %}
+<main id="main" tabindex="-1" class="wrap {{ 'workspace-content' if show_workspace else 'portal-content' if standalone_page else 'guest-content' }}"
+      {% if show_workspace and request.method == 'GET' %}data-workspace-user="{{ current_user.get_id() }}"{% endif %}>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category }}" role="{{ 'alert' if category == 'danger' else 'status' }}">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% if show_workspace %}
+  </div>
+</div>
+{% endif %}
+</body>
+</html>

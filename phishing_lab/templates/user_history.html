@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "macros.html" import percent, status %}
+{% set page_title = "Istoric · " ~ employee.name %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.users') }}">Înapoi la utilizatori</a>
+<header class="page-head">
+  <div><h1>{{ employee.name }}</h1><p>{{ employee.email }}</p></div>
+  {{ status('Cont activ', 'positive') if employee.active else status('Cont inactiv') }}
+</header>
+
+<section class="panel" aria-labelledby="inbox-history-title">
+  <header class="panel-head">
+    <h2 id="inbox-history-title">Activitate în inbox</h2>
+    <small class="muted">Mesaje primite {{ messages | length }}</small>
+  </header>
+  {% for delivery in messages %}
+    <article class="history-message">
+      <div>
+        <h3>{{ delivery.campaign.scenario.title }}</h3>
+        <p>{{ delivery.campaign.title }}</p>
+      </div>
+      <dl class="history-events">
+        {% for label, recorded_at in [
+          ('Primit', delivery.received_at), ('Link deschis', delivery.accessed_at),
+          ('Raportat', delivery.reported_at), ('Date confirmate', delivery.submitted_at),
+        ] %}
+          <div>
+            <dt>{{ label }}</dt>
+            <dd>{% if recorded_at %}<time datetime="{{ recorded_at.isoformat() }}Z">{{ recorded_at | local_date(true) }}</time>
+                {% else %}<span class="muted" aria-label="Acțiune neînregistrată">—</span>{% endif %}</dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </article>
+  {% else %}
+    <p class="empty">Angajatul nu a primit încă mesaje în inbox.</p>
+  {% endfor %}
+</section>
+
+<section class="panel" aria-labelledby="training-history-title">
+  <header class="panel-head">
+    <h2 id="training-history-title">Instruire</h2>
+    <small class="muted">{{ completed }} din {{ modules | length }} capitole finalizate</small>
+  </header>
+  <h3 id="module-scores-heading" class="history-subheading">Ultimul punctaj în parcursul curent</h3>
+  <ul class="history-modules" aria-labelledby="module-scores-heading">
+    {% for title, score in modules %}
+      <li><span>{{ title }}</span><span>{{ percent(score) if score is not none else 'Fără punctaj' }}</span></li>
+    {% endfor %}
+  </ul>
+  <div class="panel-head"><h3 id="attempts-heading" class="mb-0">Încercări la chestionare</h3></div>
+  {% if attempts %}
+    <div class="table-responsive" role="region" aria-labelledby="attempts-heading" tabindex="0">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Modul</th><th scope="col">Data trimiterii</th><th scope="col">Canal</th><th class="number" scope="col">Punctaj</th></tr></thead>
+        <tbody>
+          {% for attempt, title in attempts %}
+            <tr>
+              <th scope="row">{{ title }}</th>
+              <td><time datetime="{{ attempt.completed_at.isoformat() }}Z">{{ attempt.completed_at | local_date(true) }}</time></td>
+              <td>{{ channels[attempt.source] }}</td>
+              <td class="number">{{ percent(attempt.score) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="panel-note">Pentru perioadele în care istoricul nu era activ, apare ultimul punctaj disponibil pe modul.</p>
+  {% else %}
+    <p class="empty pt-0">Angajatul nu a trimis încă niciun chestionar.</p>
+  {% endif %}
+</section>
+{% endblock %}

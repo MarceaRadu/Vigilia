@@ -1,0 +1,46 @@
+{% from "macros.html" import mail_body, status, token %}
+{% set scenario = selected.campaign.scenario %}
+{% set mail = mail_profiles[scenario.theme] %}
+<article class="panel mail-detail" aria-labelledby="selected-message-title">
+  <a class="back-link mail-back" href="{{ url_for('employee.inbox') }}">Înapoi la mesaje</a>
+  <header class="mail-detail-head">
+    <h2 id="selected-message-title">{{ scenario.title }}</h2>
+    {% if selected.reported_at %}
+      {{ status('Mesaj raportat', 'positive') }}
+    {% elif selected.submitted_at %}
+      {{ status('Exercițiu încheiat', 'warning') }}
+    {% else %}
+      <form method="post" action="{{ url_for('employee.record_action', campaign_id=selected.campaign_id, action='raportare') }}">
+        {{ token() }}<button class="btn btn-outline-secondary" type="submit">Raportează</button>
+      </form>
+    {% endif %}
+  </header>
+  <div class="message-sender">
+    <div>
+      <strong>{{ mail.sender }}</strong>
+      <small>De la {{ mail.address }}</small>
+      <small>Către {{ current_user.email }}</small>
+    </div>
+    <time datetime="{{ selected.received_at.isoformat() }}Z">{{ selected.received_at | local_date }}</time>
+  </div>
+  {% call mail_body(scenario, mail) %}
+    {% if not selected.reported_at and not selected.submitted_at %}
+      <form class="mb-3" method="post" action="{{ url_for('employee.record_action', campaign_id=selected.campaign_id, action='accesare') }}">
+        {{ token() }}<button class="btn btn-link message-link" type="submit">{{ mail.link_label }}</button>
+      </form>
+    {% endif %}
+  {% endcall %}
+  {% if selected.submitted_at or selected.reported_at %}
+    <section class="lesson-feedback">
+      <h3>Ce puteai observa</h3>
+      <p>Acest mesaj a făcut parte dintr-un exercițiu de instruire.</p>
+      {% if selected.submitted_at %}
+        <p>Ai confirmat trimiterea datelor de test. Raportarea din acest exercițiu s-a închis.</p>
+      {% endif %}
+      <ul>{% for signal in scenario.signals %}<li>{{ signal }}</li>{% endfor %}</ul>
+      <p>{{ mail.verification }}</p>
+      <p>Într-un incident real, anunță echipa IT chiar dacă ai deschis deja linkul sau ai furnizat date.</p>
+      <a href="{{ url_for('employee.training') }}">Continuă cu instruirea</a>
+    </section>
+  {% endif %}
+</article>

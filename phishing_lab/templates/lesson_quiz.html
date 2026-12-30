@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% set page_title = "Quiz · " ~ module.title %}
+{% block content %}
+<a class="back-link" href="{{ url_for('employee.lesson', module_id=module.id) }}">Înapoi la carduri</a>
+<div class="story-lesson" data-lesson-story data-story-label="Întrebarea"{% if answers %} data-story-resume{% endif %}>
+  <div class="page-head"><div><h1>Quiz</h1><p>{{ module.title }} · {{ module.questions | length }} întrebări</p></div></div>
+  <div class="story-progress" data-story-progress hidden>
+    <div class="story-track" aria-hidden="true">
+      {% for question in module.questions %}<span></span>{% endfor %}
+    </div>
+    <p data-story-count></p>
+  </div>
+  <form id="chestionar" method="post">
+    {{ token() }}
+    {% for question in module.questions %}
+      {% set question_index = loop.index0 %}
+      <fieldset class="panel story-card story-question" data-story-step>
+        <legend tabindex="-1">{{ question.text }}</legend>
+        {% for option in question.options %}
+          <div class="story-choice">
+            <input id="q{{ question_index }}-{{ loop.index0 }}" name="q{{ question_index }}"
+                   value="{{ loop.index0 }}" type="radio"
+                   {% if answers and answers[question_index] == loop.index0 %}checked{% endif %} required>
+            <label for="q{{ question_index }}-{{ loop.index0 }}">{{ option }}</label>
+          </div>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <footer class="story-controls">
+      <button class="btn btn-outline-secondary" type="button" data-story-back hidden>Înapoi</button>
+      <button class="btn btn-primary" type="button" data-story-next hidden>Continuă</button>
+      <button class="btn btn-primary" type="submit" data-story-finish>Trimite răspunsurile</button>
+    </footer>
+  </form>
+</div>
+{% endblock %}

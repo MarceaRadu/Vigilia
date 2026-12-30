@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "macros.html" import metric, percent %}
+{% set page_title = "Raport de instruire" %}
+{% block content %}
+<a class="back-link screen-only" href="{{ url_for('admin.dashboard') }}">Înapoi la panoul de control</a>
+<header class="page-head evidence-heading">
+  <div>
+    <h1>Raport de instruire</h1>
+    <p>{{ current_user.company.name }} · Generat la {{ generated_at | local_date }}</p>
+    <p>Perioada
+      {% if start and end %}{{ start.strftime('%d.%m.%Y') }} – {{ end.strftime('%d.%m.%Y') }}
+      {% elif start %}de la {{ start.strftime('%d.%m.%Y') }}
+      {% elif end %}până la {{ end.strftime('%d.%m.%Y') }}
+      {% else %}integrală{% endif %}
+    </p>
+  </div>
+  <div class="row-actions screen-only">
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.audit_report', format='csv', **{'de-la': start.isoformat() if start else '', 'pana-la': end.isoformat() if end else ''}) }}">Descarcă CSV</a>
+    <button class="btn btn-primary" type="button" data-print>Tipărește / PDF</button>
+  </div>
+</header>
+
+<form class="panel form-panel evidence-filter screen-only" method="get" aria-label="Perioada raportului">
+  <div>
+    <label class="form-label" for="from-date">De la</label>
+    <input class="form-control" id="from-date" name="de-la" type="date" value="{{ start.isoformat() if start else '' }}">
+  </div>
+  <div>
+    <label class="form-label" for="to-date">Până la</label>
+    <input class="form-control" id="to-date" name="pana-la" type="date" value="{{ end.isoformat() if end else '' }}">
+  </div>
+  <button class="btn btn-outline-secondary" type="submit">Aplică perioada</button>
+</form>
+
+<section class="metric-grid evidence-metrics" aria-label="Rezumatul instruirii">
+  {{ metric('Participanți cu rezultat', participants, 'Persoane distincte în perioadă') }}
+  {{ metric('Module finalizate', completed, 'Un rezultat pe pereche angajat–modul') }}
+  {{ metric('Încercări înregistrate', rows | length, 'Inclusiv reluările') }}
+</section>
+
+<section class="panel" aria-labelledby="evidence-heading">
+  <div class="panel-head"><h2 id="evidence-heading">Evidența participării</h2></div>
+  {% if rows %}
+    <div class="table-responsive" role="region" aria-labelledby="evidence-heading" tabindex="0">
+      <table class="table mb-0">
+        <thead><tr><th scope="col">Angajat</th><th scope="col">Modul</th><th scope="col">Data</th><th scope="col">Canal</th><th scope="col" class="number">Punctaj</th></tr></thead>
+        <tbody>
+          {% for attempt, name, email, title in rows %}
+            <tr>
+              <th scope="row"><strong class="d-block">{{ name }}</strong><small class="muted">{{ email }}</small></th>
+              <td>{{ title }}</td>
+              <td><time datetime="{{ attempt.completed_at.isoformat() }}Z">{{ attempt.completed_at | local_date(true) }}</time></td>
+              <td>{{ channels[attempt.source] }}</td>
+              <td class="number">{{ percent(attempt.score) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Nu există rezultate în perioada selectată.</p>
+  {% endif %}
+  <p class="panel-note">Orele sunt în fusul Europe/Bucharest. Pentru activitatea dinaintea istoricului, este disponibil ultimul punctaj pe modul.</p>
+</section>
+
+<section class="panel form-panel audit-references" aria-labelledby="audit-references-heading">
+  <h2 id="audit-references-heading">Referințe pentru audit</h2>
+  <p class="muted">Raportul documentează instruirea înregistrată în Vigilia. Evaluarea conformității se face în cadrul auditului.</p>
+  <ul class="mb-0">
+    <li><a href="https://www.iso.org/standard/27001">ISO/IEC 27001:2022</a> · Competență și conștientizare</li>
+    <li><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj">GDPR</a> · Art. 39 alin. (1) lit. (b)</li>
+    <li><a href="https://eur-lex.europa.eu/eli/dir/2022/2555/oj">NIS2</a> · Art. 20 alin. (2) și art. 21 alin. (2) lit. (g)</li>
+  </ul>
+</section>
+{% endblock %}

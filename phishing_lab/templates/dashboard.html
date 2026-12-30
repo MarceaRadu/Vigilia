@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "macros.html" import metric, percent, risk_badge, status %}
+{% set page_title = "Panou de control" %}
+{% block content %}
+<header class="page-head dashboard-head">
+  <div><h1>Panou de control</h1><p>Simulări, instruire și riscul estimat de accesare.</p></div>
+  <div class="row-actions">
+    <a class="btn btn-primary" href="{{ url_for('admin.campaigns') }}#campanie-noua">Campanie nouă</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.audit_report') }}">Raport de instruire</a>
+  </div>
+</header>
+<section class="metric-grid" aria-label="Indicatori">
+  {{ metric('Simulări lansate', report.campaigns | length, report.delivered ~ ' livrări în inbox') }}
+  {{ metric('Rată de accesare', percent(report.access_rate), report.accesses ~ ' din ' ~ report.delivered ~ ' livrări', report.access_rate) }}
+  {{ metric('Rată de raportare', percent(report.report_rate), report.reports ~ ' din ' ~ report.delivered ~ ' livrări', report.report_rate) }}
+  {{ metric('Instruire finalizată', percent(report.training_rate), report.completed ~ ' din ' ~ report.training_slots ~ ' capitole alocate', report.training_rate) }}
+</section>
+
+<div class="report-layout">
+  <section class="panel participants" aria-labelledby="participants-heading">
+    <div class="panel-head"><div>
+      <h2 id="participants-heading">Rezultatele participanților</h2>
+      <p>Ultimul punctaj la instruire și scorul de risc.</p>
+    </div><span class="count">{{ report.participants | length }}</span></div>
+    {% if report.participants %}
+    <div class="table-responsive" role="region" aria-label="Punctaje și scoruri" tabindex="0">
+      <table class="table report-table mb-0">
+        <thead><tr><th scope="col">Angajat</th>
+          {% for module in report.modules %}
+            <th scope="col" class="number" aria-label="{{ module.title }}">
+              <span class="column-full">{{ module.title }}</span>
+              <span class="column-short">{{ short_titles.get(module.id, module.title) }}</span>
+            </th>
+          {% endfor %}
+          <th scope="col" class="number" aria-label="Scor de risc">
+            <span class="column-full">Scor de risc</span><span class="column-short">Risc</span>
+          </th>
+        </tr></thead>
+        <tbody>
+        {% for row in report.participants %}
+          <tr><th scope="row"><span class="person">{{ row.user.name }}{% if not row.user.active %} {{ status('Inactiv') }}{% endif %}</span></th>
+            {% for module in report.modules %}<td class="number">{{ percent(row.training.get(module.id)) }}</td>{% endfor %}
+            <td class="number">{{ risk_badge(row.risk) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="empty">Adaugă angajați pentru a vedea rezultatele.</p>{% endif %}
+    <p class="panel-note">Scorul estimează accesarea unei simulări viitoare, pe o scară de la 0 la 100.</p>
+  </section>
+
+  <section class="panel campaign-ledger" aria-labelledby="campaign-results-heading">
+    <div class="panel-head">
+      <div>
+        <h2 id="campaign-results-heading">Rezultate pe campanii</h2>
+        <p>Rate calculate din livrările fiecărei campanii.</p>
+      </div>
+      {% if report.campaigns %}<a class="panel-link" href="{{ url_for('admin.campaigns', stare='launched') }}">Vezi campaniile lansate</a>{% endif %}
+    </div>
+    {% if report.campaigns %}
+      <ul class="campaign-comparison">
+        {% for item in report.campaigns %}
+          <li>
+            <div class="comparison-title">
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.date | local_date }} · {{ item.delivered }} livrări</small>
+            </div>
+            <div class="comparison-rates">
+              {% for label, rate in [('Accesare', item.access_rate), ('Raportare', item.report_rate)] %}
+                <div class="comparison-row{% if loop.last %} comparison-reports{% endif %}">
+                  <span>{{ label }}</span><strong class="number">{{ percent(rate) }}</strong>
+                  {% if rate is not none %}<meter min="0" max="100" value="{{ rate }}" aria-hidden="true"></meter>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="empty">Rezultatele vor apărea după prima lansare.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import new_password_fields, token %}
+{% set page_title = "Creează cont de angajat" %}
+{% block content %}
+<section class="panel form-panel account-card">
+  <a class="back-link" href="{{ url_for('auth.login') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Autentificare</a>
+  <h1 class="h2">Creează cont de angajat</h1>
+  <p class="muted">Folosește codul primit de la administrator și adresa demonstrativă a companiei tale.</p>
+  <form method="post">
+    {{ token() }}
+    <div class="mb-3">
+      <label class="form-label" for="name">Nume complet</label>
+      <input class="form-control" id="name" name="name" value="{{ name | default('') }}" minlength="2"
+             maxlength="80" autocomplete="name" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="email">E-mail demonstrativ</label>
+      <input class="form-control" id="email" name="email" type="email" value="{{ email | default('') }}"
+             maxlength="150" autocomplete="username" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="code">Cod de înscriere</label>
+      <input class="form-control" id="code" name="code" type="password" maxlength="32"
+             autocomplete="off" spellcheck="false" required>
+    </div>
+    {{ new_password_fields() }}
+    <button class="btn btn-primary" type="submit">Creează contul</button>
+  </form>
+</section>
+{% endblock %}

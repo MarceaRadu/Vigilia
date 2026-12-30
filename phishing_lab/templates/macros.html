@@ -1,0 +1,52 @@
+{% macro token() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro mail_body(scenario, mail) -%}
+  <div class="message-body">
+    <p>Bună ziua,</p>
+    <p>{{ scenario.content }}</p>
+    {% for paragraph in mail.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+    {{ caller() }}
+    <p>Mulțumesc,<br>{{ mail.sender }}</p>
+  </div>
+{%- endmacro %}
+
+{% macro new_password_fields(label='Parolă') -%}
+  <div class="mb-3">
+    <label class="form-label" for="new-password">{{ label }}</label>
+    <input class="form-control" id="new-password" name="password" type="password" minlength="12"
+           maxlength="128" autocomplete="new-password" aria-describedby="password-hint" required>
+    <div class="form-text" id="password-hint">Minimum 12 caractere.</div>
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="confirm-password">Confirmă parola</label>
+    <input class="form-control" id="confirm-password" name="confirm_password" type="password"
+           minlength="12" maxlength="128" autocomplete="new-password" required>
+  </div>
+{%- endmacro %}
+
+{% macro percent(value) -%}
+  {%- if value is none %}—{% else %}{{ ('%g' | format(value)) | replace('.', ',') }}%{% endif -%}
+{%- endmacro %}
+
+{% macro metric(label, value, note, ratio=none) -%}
+  <article class="metric">
+    <span class="metric-head">{{ label }}</span>
+    <strong>{{ value }}</strong>
+    <small>{{ note }}</small>
+    {% if ratio is not none %}<meter class="metric-meter" min="0" max="100" value="{{ ratio }}" aria-hidden="true"></meter>{% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro risk_badge(risk) -%}
+  {%- if risk %}
+    {% set level = 'low' if risk.score < 35 else ('medium' if risk.score < 65 else 'high') %}
+    <span class="score score-{{ level }}" title="{{ risk.model_version }} · {{ risk.calculated_at | local_date }}">
+      <span class="score-value">{{ risk.score }}<small>/100</small></span>
+      <meter class="score-meter" min="0" max="100" value="{{ risk.score }}" aria-hidden="true"></meter>
+    </span>
+  {%- else %}
+    <span class="state neutral"><span class="risk-full">Istoric insuficient</span><span class="risk-short">Fără istoric</span></span>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro status(label, style='neutral') -%}<span class="state {{ style }}">{{ label }}</span>{%- endmacro %}

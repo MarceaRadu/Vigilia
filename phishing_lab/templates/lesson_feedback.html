@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import status %}
+{% set page_title = "Feedback la chestionar" %}
+{% block content %}
+<a class="back-link" href="{{ url_for('employee.training') }}">Înapoi la instruire</a>
+<div class="page-head">
+  <div><h1>Feedback la chestionar</h1><p>{{ module.title }} · Punctaj salvat {{ score }}%</p></div>
+</div>
+<section class="panel form-panel narrow">
+  <h2>Răspunsurile tale</h2>
+  <ol class="review-list">
+    {% for question, selected in review %}
+      <li>
+        <div class="review-heading">
+          <h3 class="h6 mb-0">{{ question.text }}</h3>
+          {{ status('Corect', 'positive') if selected == question.answer else status('De revăzut', 'warning') }}
+        </div>
+        {% if selected != question.answer %}<p class="muted mb-1">Ai ales {{ question.options[selected] }}</p>{% endif %}
+        <p class="mb-1"><strong>Răspuns corect</strong> · {{ question.options[question.answer] }}</p>
+        <p class="mb-0">{{ question.explanation }}</p>
+      </li>
+    {% endfor %}
+  </ol>
+  <div class="row-actions">
+    <a class="btn btn-primary" href="{{ url_for('employee.training') }}">Înapoi la capitole</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('employee.lesson_quiz', module_id=module.id) }}">Reia quiz-ul</a>
+  </div>
+</section>
+{% endblock %}

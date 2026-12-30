@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "macros.html" import status, token %}
+{% set page_title = "Utilizatori" %}
+{% macro history_link(user, display_classes) %}
+  <a class="btn btn-sm btn-outline-secondary {{ display_classes }}"
+     href="{{ url_for('admin.user_history', user_id=user.id) }}"
+     aria-label="Istoric pentru {{ user.name }}">Istoric</a>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <h1>Utilizatori</h1>
+</div>
+<section class="panel form-panel enrollment-sheet" id="inscriere-angajati" aria-labelledby="enrollment-title">
+  <div class="enrollment-copy">
+    <h2 id="enrollment-title">Înscrierea angajaților</h2>
+    <p class="muted">Angajații își creează contul cu adresa demonstrativă a companiei și un cod de înscriere valabil 24 de ore.</p>
+    {% if enrollment %}
+      <p>{{ status('Cod activ', 'positive') }} <span class="muted small">Expiră la {{ enrollment.expires_at | local_date }}</span></p>
+    {% endif %}
+  </div>
+  <div class="row-actions">
+    <form method="post" action="{{ url_for('admin.enrollment_code') }}">
+      {{ token() }}
+      <button class="btn btn-primary" type="submit" name="action" value="issue">
+        {{ 'Înlocuiește codul' if enrollment else 'Generează cod de înscriere' }}
+      </button>
+    </form>
+    {% if enrollment %}
+    <form method="post" action="{{ url_for('admin.enrollment_code') }}">
+      {{ token() }}
+      <button class="btn btn-outline-secondary" type="submit" name="action" value="revoke">Revocă codul</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+<section class="records panel" aria-labelledby="accounts-heading">
+  <div class="panel-head"><h2 id="accounts-heading">Conturile companiei</h2></div>
+  <div class="table-responsive" role="region" aria-label="Utilizatorii companiei" tabindex="0">
+    <table class="table mb-0">
+      <thead><tr><th scope="col">Nume</th><th scope="col">E-mail</th><th scope="col">Rol</th><th scope="col">Stare</th><th scope="col">Acțiuni</th></tr></thead>
+      <tbody>{% for user in users %}
+        <tr>
+          <th scope="row">
+            {{ user.name }}
+            {% if user.role == 'employee' %}
+              <div class="d-sm-none mt-2">{{ history_link(user, '') }}</div>
+            {% endif %}
+          </th>
+          <td>{{ user.email }}</td><td>{{ 'Administrator' if user.role == 'admin' else 'Angajat' }}</td>
+          <td>{{ status('Activ', 'positive') if user.active else status('Inactiv') }}</td>
+          <td>{% if user.role == 'employee' %}
+            <div class="row-actions">
+              {{ history_link(user, 'd-none d-sm-inline-block') }}
+              <form method="post" action="{{ url_for('admin.change_user_state', user_id=user.id) }}">
+                {{ token() }}<input type="hidden" name="active" value="{{ 'no' if user.active else 'yes' }}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">{{ 'Dezactivează' if user.active else 'Activează' }}</button>
+              </form>
+            </div>
+          {% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

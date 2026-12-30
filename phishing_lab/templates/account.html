@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import new_password_fields, token %}
+{% set page_title = "Contul meu" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Contul meu</h1><p>{{ current_user.name }} · {{ current_user.email }}</p></div>
+</div>
+<div class="split-grid">
+  <section class="panel form-panel">
+    <h2>Schimbă parola</h2>
+    <p class="muted">După schimbare, celelalte sesiuni ale contului se vor închide.</p>
+    <form method="post">
+      {{ token() }}
+      <input type="hidden" name="action" value="password">
+      <div class="mb-3">
+        <label class="form-label" for="current-password">Parolă curentă</label>
+        <input class="form-control" id="current-password" name="current_password" type="password"
+               maxlength="128" autocomplete="current-password" required>
+      </div>
+      {{ new_password_fields('Parolă nouă') }}
+      <button class="btn btn-primary" type="submit">Schimbă parola</button>
+    </form>
+  </section>
+  <section class="panel form-panel">
+    <h2>Cod de recuperare</h2>
+    {% if has_recovery %}
+      <p class="muted">Dacă ai pierdut codul, poți genera unul nou. Codul anterior va fi revocat.</p>
+    {% else %}
+      <p class="muted">Generează un cod și păstrează-l pentru cazul în care îți uiți parola.</p>
+    {% endif %}
+    <form method="post">
+      {{ token() }}
+      <input type="hidden" name="action" value="recovery">
+      <div class="mb-3">
+        <label class="form-label" for="recovery-password">Confirmă parola curentă</label>
+        <input class="form-control" id="recovery-password" name="current_password" type="password"
+               maxlength="128" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-outline-secondary" type="submit">{{ 'Înlocuiește codul' if has_recovery else 'Generează cod de recuperare' }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

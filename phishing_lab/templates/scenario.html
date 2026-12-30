@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import mail_body, status, token %}
+{% set page_title = "Previzualizare scenariu" %}
+{% block content %}
+<a class="back-link" href="{{ url_for('admin.campaigns') }}">Înapoi la campanii</a>
+<div class="page-head">
+  <div><h1>Previzualizare scenariu</h1><p>{{ theme[0] }} · {{ 'Generat cu AI local' if scenario.source == 'ai' else 'Scenariu demonstrativ' }}</p></div>
+  {{ status('Aprobat', 'positive') if scenario.status == 'approved' else status('De verificat', 'warning') }}
+</div>
+<article class="panel narrow form-panel">
+  <h2>{{ scenario.title }}</h2>
+  <p class="muted">{{ mail.sender }} · {{ mail.address }}</p>
+  {% call mail_body(scenario, mail) %}
+    <p class="muted">{{ mail.link_label }}</p>
+  {% endcall %}
+  <h3 class="h6 mt-4">Semnale de avertizare</h3>
+  <ul>{% for signal in scenario.signals %}<li>{{ signal }}</li>{% endfor %}</ul>
+  {% if scenario.status == 'pending' %}
+  <form class="approval" method="post" action="{{ url_for('admin.approve', scenario_id=scenario.id) }}">
+    {{ token() }}
+    <div class="form-check mb-3"><input class="form-check-input" id="reviewed" name="reviewed" type="checkbox" value="yes" required>
+      <label class="form-check-label" for="reviewed">Am verificat textul și confirm că este potrivit pentru exercițiul intern.</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Aprobă scenariul</button>
+  </form>
+  {% else %}
+    <p class="panel-note inline-note">Aprobat la {{ scenario.approved_at | local_date }}</p>
+  {% endif %}
+</article>
+{% endblock %}

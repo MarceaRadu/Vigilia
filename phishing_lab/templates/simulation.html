@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "macros.html" import token %}
+{% set page_title = mail.form_title %}
+{% set standalone_page = true %}
+{% block content %}
+<header class="portal-header">
+  <strong class="portal-brand">{{ organization }}</strong>
+  <p class="lab-label" id="portal-disclosure">Exercițiu Vigilia · date fictive</p>
+</header>
+<a class="back-link" href="{{ url_for('employee.message', campaign_id=result.campaign_id) }}">Înapoi la mesaj</a>
+<div class="portal-layout">
+  <section class="panel portal-panel" aria-labelledby="portal-title">
+    <header class="portal-form-head">
+      <h1 id="portal-title">{{ mail.form_title }}</h1>
+      <p class="muted">{{ mail.form_instruction }}</p>
+    </header>
+    <form method="post" aria-describedby="portal-disclosure"
+          action="{{ url_for('employee.record_action', campaign_id=result.campaign_id, action='confirmare') }}">
+      {{ token() }}
+      <div class="portal-fields">
+        {% for field in mail.fields %}
+          <div>
+            <label class="form-label" for="{{ field.name }}">{{ field.label }}</label>
+            <select class="form-select" id="{{ field.name }}" name="{{ field.name }}" required>
+              <option value="" selected disabled>Selectează</option>
+              {% for value, label in field.options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="portal-form-actions">
+        <button class="btn btn-primary" type="submit">Confirmă detaliile</button>
+      </div>
+    </form>
+  </section>
+  <aside class="panel portal-panel portal-summary" aria-labelledby="portal-summary-title">
+    <h2 id="portal-summary-title">Mesaj asociat</h2>
+    <p class="portal-subject">{{ scenario.title }}</p>
+    <dl>
+      <dt>De la</dt>
+      <dd>{{ mail.address }}</dd>
+      <dt>Primit</dt>
+      <dd><time datetime="{{ result.received_at.isoformat() }}Z">{{ result.received_at | local_date }}</time></dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}
